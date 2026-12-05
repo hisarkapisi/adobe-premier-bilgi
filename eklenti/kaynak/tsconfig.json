@@ -1,0 +1,11 @@
+{
+	"compilerOptions": {
+		"outDir": "./plugin/",
+		"strict": false,
+		"noImplicitAny": true,
+		"module": "CommonJS",
+		"target": "es6",
+		"allowJs": true,
+		"moduleResolution": "node"
+	}
+}

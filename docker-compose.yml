@@ -1,0 +1,16 @@
+# Premiere sinyali alicisi (Coolify "Docker Compose" servisi). Imaj sunucuda derlenir: bkz. Dockerfile.
+# Sirlar repoda YOK: DATABASE_URL Coolify ortam degiskeninde (yerel kopya: .env PREMIERE_ALICI_DB_PASSWORD).
+services:
+  alici:
+    image: "premiere-alici:${PREMIERE_ALICI_IMAGE_TAG:-1}"
+    pull_policy: missing
+    restart: always
+    environment:
+      DATABASE_URL: "${DATABASE_URL}"
+      SERVICE_FQDN_ALICI_8000: ""
+    networks:
+      - default
+      - coolify
+networks:
+  coolify:
+    external: true

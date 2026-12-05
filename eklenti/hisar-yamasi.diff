@@ -1,0 +1,138 @@
+diff --git a/plugin/CSXS/manifest.xml b/plugin/CSXS/manifest.xml
+index 54fec53..d65a2ba 100644
+--- a/plugin/CSXS/manifest.xml
++++ b/plugin/CSXS/manifest.xml
+@@ -52,7 +52,7 @@
+                 </Lifecycle>
+                 <UI>
+                     <Type>Panel</Type>
+-                    <Menu>Wakatime</Menu>
++                    <Menu>Hisar Dosya Bilgi</Menu>
+                     <Geometry>
+                         <Size>
+                             <Height>400</Height>
+diff --git a/src/cep-globals.d.ts b/src/cep-globals.d.ts
+new file mode 100644
+index 0000000..7cb059a
+--- /dev/null
++++ b/src/cep-globals.d.ts
+@@ -0,0 +1 @@
++declare var CSInterface: any
+diff --git a/src/constants.ts b/src/constants.ts
+index 3ea15b2..580ca5e 100644
+--- a/src/constants.ts
++++ b/src/constants.ts
+@@ -1,10 +1,10 @@
+ export const PLUGIN = {
+ 	VERSION: require('../package.json').version.toString(),
+-	UPDATE_URL: 'https://api.github.com/repos/ZEBAS204/adobe-wakatime/releases/latest',
++	UPDATE_URL: '',
+ }
+ 
+ export enum CONFIG {
+-	WAKATIME_API_ENDPOINT = 'https://api.wakatime.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
++	WAKATIME_API_ENDPOINT = 'https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
+ 	STORAGE_PLUGIN_ENABLED = 'secure_wakatime_enabled',
+ 	STORAGE_API_KEY = 'secure_wakatime_key',
+ 	STORAGE_MACHINE = 'secure_wakatime_machine',
+diff --git a/src/index.ejs b/src/index.ejs
+index 3908367..f4db2bb 100644
+--- a/src/index.ejs
++++ b/src/index.ejs
+@@ -91,10 +91,7 @@
+ 			<div style="flex: 1 1 auto"></div>
+ 
+ 			<sp-body class="small_text" size="xs">
+-				<span>You can find your API key at</span>
+-				<sp-link href="https://wakatime.com/api-key" quiet>
+-					https://wakatime.com/api-key
+-				</sp-link>
++				<span>Hisar Kapısı sürümü: veri adobepremierbilgi.hisarlab.com adresine gider. Anahtarı ofisten alın.</span>
+ 			</sp-body>
+ 		</sp-theme>
+ 		<%= htmlWebpackPlugin.tags.bodyTags %>
+diff --git a/src/index_cep.ts b/src/index_cep.ts
+index 4f002d0..449aba2 100644
+--- a/src/index_cep.ts
++++ b/src/index_cep.ts
+@@ -23,6 +23,32 @@ const asyncEvalScript = (script: string): Promise<string> => {
+ 	})
+ }
+ 
++// * Hisar Kapisi: Premiere projesindeki medya dosyalari (ad + bayt), en buyuk 50 tanesi
++const HisarMedya: { yol: string | null; zaman: number; liste: { ad: string; boyut: number }[] } = {
++	yol: null,
++	zaman: 0,
++	liste: [],
++}
++const MEDYA_BETIGI = String.raw`(function(){var s=[],n=0,r=/\.(mp4|mov|mxf|mts|m2ts|avi|mkv|braw|r3d|crm|wav|mp3|m4a|aif|aiff)$/i;function w(it,d){if(d>12)return;for(var i=0;i<it.children.numItems;i++){if(n++>3000)return;var c=it.children[i];if(c.type==2){w(c,d+1);}else{try{var p=c.getMediaPath();if(p&&r.test(p)){var f=new File(p);if(f.exists&&f.length>0){s.push(f.length+'\t'+p.replace(/^.*[\\\/]/,''));}}}catch(e){}}}}if(!app.project||!app.project.rootItem)return '';w(app.project.rootItem,0);return s.join('\n');})()`
++const medyaListesi = async (): Promise<{ ad: string; boyut: number }[]> => {
++	const ham = await asyncEvalScript(MEDYA_BETIGI)
++	if (!ham || ham === 'EvalScript error.') return []
++	const gorulen: { [k: string]: boolean } = {}
++	const liste: { ad: string; boyut: number }[] = []
++	for (const satir of ham.split('\n')) {
++		const t = satir.indexOf('\t')
++		if (t < 1) continue
++		const boyut = parseInt(satir.slice(0, t), 10)
++		const ad = satir.slice(t + 1).normalize('NFC')
++		const anahtar = ad + '|' + boyut
++		if (!ad || !(boyut > 0) || gorulen[anahtar]) continue
++		gorulen[anahtar] = true
++		liste.push({ ad, boyut })
++	}
++	liste.sort((a, b) => b.boyut - a.boyut)
++	return liste.slice(0, 50)
++}
++
+ const updateTheme = () => {
+ 	const themeInfo = csInterface.getHostEnvironment().appSkinInfo
+ 	const element = document.querySelector('sp-theme')
+@@ -57,6 +83,21 @@ const updateTheme = () => {
+ }
+ 
+ WakaTimePlugin.getActiveFile = async () => {
++	// Hisar Kapisi: Premiere'de app.activeDocument yoktur; acik projenin (.prproj) yolu ve
++	// projede kullanilan medya dosyalarinin ad + boyutu gonderilir (video klasoru QNAP dizininden bulunur)
++	if (csInterface.getHostEnvironment().appName === 'PPRO') {
++		const projePath = await asyncEvalScript('app.project ? app.project.path : ""')
++		if (!projePath || projePath.indexOf('Error') === 0 || projePath === 'EvalScript error.') return null
++		const yol = projePath.replace(/^\\\\\?\\/, '').replace(/\\/g, '/')
++		const simdi = Date.now()
++		if (HisarMedya.yol !== yol || simdi - HisarMedya.zaman > 10 * 60 * 1000) {
++			HisarMedya.liste = await medyaListesi()
++			HisarMedya.yol = yol
++			HisarMedya.zaman = simdi
++		}
++		;(globalThis as any).__hisarMedya = HisarMedya.liste
++		return yol
++	}
+ 	const currentDocument = await asyncEvalScript('app.activeDocument.fullName')
+ 	// ERROR 1302 === no active document
+ 	if (currentDocument.startsWith('Error 1302:')) return null
+diff --git a/src/utils.ts b/src/utils.ts
+index 63ee05b..16a33e6 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -29,6 +29,8 @@ export const updateConnectionStatus = (status: STATUS) => {
+ 
+ export const isLastestVersion = async (): Promise<boolean> => {
+ 	console.log('[WakaTime] Checking latest plugin version...')
++	// Hisar Kapisi surumu: orijinal depodan guncelleme onerilmez (o surum veriyi WakaTime'a gonderir)
++	if (!PLUGIN.UPDATE_URL) return true
+ 
+ 	return await fetch(PLUGIN.UPDATE_URL)
+ 		.then((response) => {
+diff --git a/src/wakatime.ts b/src/wakatime.ts
+index ea9437a..6286377 100644
+--- a/src/wakatime.ts
++++ b/src/wakatime.ts
+@@ -31,6 +31,8 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
+ 			category: 'designing',
+ 			language: HostInformation.APP_NAME,
+ 			plugin: HostInformation.PLUGIN_NAME,
++			// Hisar Kapisi: Premiere projesindeki medya dosyalari (ad + boyut)
++			medya: (globalThis as any).__hisarMedya || [],
+ 		}),
+ 		headers: {
+ 			'Content-Type': 'application/json',

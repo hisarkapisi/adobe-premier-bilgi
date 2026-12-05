@@ -1,0 +1,124 @@
+-- ============================================================================
+--  Premiere sinyali: editorun Premiere'de actigi projeden video klasorunu bulur
+--    hat.premiere_anahtarlari : editor basina anahtar (yalniz sha256 ozeti saklanir)
+--    hat.premiere_sinyalleri  : eklentiden gelen her sinyal (proje yolu + medya ad/boyut) ve eslesme sonucu
+--    hat.premiere_sinyal_isle : sinyal eklenirken calisir; medya ad+boyut -> public.kayitlar -> klasor -> hat.videolar
+--                               eslesen video 'yeni' ise 'yapiliyor' yapar, editoru videoya baglar, gecmise yazar
+--    premiere_alici (rol)     : alici servisin kullanicisi; yalniz sinyal ekleyebilir
+--  Yalniz EKLE. Silme yok. Tekrar calistirilabilir. Calistirma: python db_kur.py (supabase_admin ile)
+-- ============================================================================
+\set ON_ERROR_STOP on
+begin;
+
+create table if not exists hat.premiere_anahtarlari (
+  anahtar_hash text primary key,              -- sha256(anahtar), hex; anahtarin kendisi saklanmaz
+  editor_id    int  not null references hat.editorler(id),
+  aktif        boolean not null default true, -- anahtar iptal: false (silinmez)
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists hat.premiere_sinyalleri (
+  id            bigserial primary key,
+  zaman         timestamptz not null default now(),
+  anahtar_hash  text not null,
+  editor_id     int references hat.editorler(id),
+  makine        text,                          -- editorun bilgisayar adi (panelde girilirse)
+  proje_yolu    text,                          -- .prproj yolu (editorun bilgisayarinda; klasor icin kullanilmaz)
+  medya         jsonb not null default '[]',   -- [{"ad": "C0001.MP4", "boyut": 123}] en buyuk 50 dosya
+  video_id      uuid references hat.videolar(id) on delete set null,
+  eslesen_dosya int not null default 0,        -- QNAP dizininde ad+boyutla bulunan dosya sayisi
+  sonuc         text                           -- eslesti / eslesmedi / medya_yok / kilitli
+);
+create index if not exists premiere_sinyalleri_zaman_idx on hat.premiere_sinyalleri (zaman desc);
+create index if not exists premiere_sinyalleri_video_idx on hat.premiere_sinyalleri (video_id);
+
+create or replace function hat.premiere_sinyal_isle() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare
+  v_editor  int;
+  v_ad      text;
+  v_video   uuid;
+  v_sayi    int;
+  v_durum   text;
+  v_kilitli boolean;
+  v_n       int;
+begin
+  select a.editor_id, e.ad into v_editor, v_ad
+    from hat.premiere_anahtarlari a join hat.editorler e on e.id = a.editor_id
+   where a.anahtar_hash = new.anahtar_hash and a.aktif;
+  if v_editor is null then
+    raise exception 'gecersiz anahtar' using errcode = '28000';
+  end if;
+  new.editor_id := v_editor;
+
+  if jsonb_typeof(new.medya) <> 'array' or jsonb_array_length(new.medya) = 0 then
+    new.sonuc := 'medya_yok';
+    return new;
+  end if;
+
+  -- ad + boyut ile QNAP dizini; dosyanin klasoru videonun klasoru ya da onun alt klasoru olmali
+  select v.id, count(distinct k.id)::int into v_video, v_sayi
+    from jsonb_to_recordset(new.medya) as m(ad text, boyut bigint)
+    join public.kayitlar k   on k.dosya_adi = normalize(m.ad, NFC) and k.boyut = m.boyut
+    join public.klasorler f  on f.id = k.klasor_id
+    join hat.videolar v      on f.yol = v.klasor_yolu
+                             or left(f.yol, length(v.klasor_yolu) + 1) = v.klasor_yolu || '/'
+   where m.boyut > 0
+   group by v.id
+   order by count(distinct k.id) desc, max(v.cekim_tarihi) desc nulls last
+   limit 1;
+
+  if v_video is null then
+    new.sonuc := 'eslesmedi';
+    return new;
+  end if;
+  new.video_id := v_video;
+  new.eslesen_dosya := v_sayi;
+
+  select durum, kilitli into v_durum, v_kilitli from hat.videolar where id = v_video for update;
+  if v_kilitli then
+    new.sonuc := 'kilitli';   -- elle kilitlenmis satira dokunulmaz
+    return new;
+  end if;
+  new.sonuc := 'eslesti';
+
+  -- son hareket: en fazla 30 dakikada bir guncellenir (her 2 dakikalik sinyalde satiri degistirmemek icin)
+  update hat.videolar set son_hareket = new.zaman
+   where id = v_video and (son_hareket is null or son_hareket < new.zaman - interval '30 minutes');
+
+  if v_durum = 'yeni' then
+    update hat.videolar set durum = 'yapiliyor', durum_kaynagi = 'otomatik' where id = v_video;
+    insert into hat.video_gecmisi (video_id, alan, eski, yeni, kaynak)
+    values (v_video, 'durum', 'yeni', 'yapiliyor', 'premiere');
+  end if;
+
+  insert into hat.video_editorleri (video_id, editor_id, kaynak)
+  values (v_video, v_editor, 'premiere')
+  on conflict (video_id, editor_id) do nothing;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then
+    insert into hat.video_gecmisi (video_id, alan, eski, yeni, kaynak)
+    values (v_video, 'editor', null, v_ad, 'premiere');
+  end if;
+
+  return new;
+end $$;
+
+drop trigger if exists premiere_sinyal_isle on hat.premiere_sinyalleri;
+create trigger premiere_sinyal_isle before insert on hat.premiere_sinyalleri
+  for each row execute function hat.premiere_sinyal_isle();
+
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'premiere_alici') then
+    create role premiere_alici login password '__ALICI_PW__' nosuperuser nocreatedb nocreaterole noinherit nobypassrls connection limit 10;
+  end if;
+end $$;
+alter role premiere_alici set statement_timeout = '10s';
+grant usage on schema hat to premiere_alici;
+grant insert on hat.premiere_sinyalleri to premiere_alici;
+grant select (id, sonuc, video_id, eslesen_dosya) on hat.premiere_sinyalleri to premiere_alici;
+grant usage on sequence hat.premiere_sinyalleri_id_seq to premiere_alici;
+revoke all on function hat.premiere_sinyal_isle() from public;
+
+commit;
