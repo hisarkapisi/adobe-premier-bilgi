@@ -6,36 +6,36 @@ export const updateConnectionStatus = (status: STATUS) => {
 
 	switch (status) {
 		case STATUS.CONNECTED:
-			connectionStatus.innerText = 'Connected'
+			connectionStatus.innerText = 'Bağlı'
 			connectionStatus.setAttribute('variant', 'positive')
 			break
 
 		case STATUS.INVALID_API_KEY:
 		case STATUS.UNAUTHORIZED:
-			connectionStatus.innerText = 'Unauthorized'
+			connectionStatus.innerText = 'Anahtar geçersiz'
 			connectionStatus.setAttribute('variant', 'notice')
 			break
 
 		case STATUS.SERVER_ERROR:
-			connectionStatus.innerText = 'Unavailable'
+			connectionStatus.innerText = 'Sunucu yanıt vermiyor'
 			connectionStatus.setAttribute('variant', 'negative')
 			break
 
 		default:
-			connectionStatus.innerText = 'Disconnected'
+			connectionStatus.innerText = 'Bağlı değil'
 			connectionStatus.setAttribute('variant', 'negative')
 	}
 }
 
 export const isLastestVersion = async (): Promise<boolean> => {
-	console.log('[WakaTime] Checking latest plugin version...')
+	console.log('[Hisar] Checking latest plugin version...')
 	// Hisar Kapisi surumu: orijinal depodan guncelleme onerilmez (o surum veriyi WakaTime'a gonderir)
 	if (!PLUGIN.UPDATE_URL) return true
 
 	return await fetch(PLUGIN.UPDATE_URL)
 		.then((response) => {
 			if (!response.ok)
-				throw new Error(`[WakaTime] GitHub API request failed with status: ${response.status}`)
+				throw new Error(`[Hisar] GitHub API request failed with status: ${response.status}`)
 			return response.json()
 		})
 		.then((data) => {
@@ -44,17 +44,17 @@ export const isLastestVersion = async (): Promise<boolean> => {
 			const latestVersion = data.tag_name.replace('v', '')
 
 			if (latestVersion === PLUGIN.VERSION) {
-				console.log(`[WakaTime] Using the latest version (v${PLUGIN.VERSION})`)
+				console.log(`[Hisar] Using the latest version (v${PLUGIN.VERSION})`)
 				return true
 			} else {
 				console.log(
-					`[WakaTime] A new version (v${latestVersion}) is available!\nCurrent version: v${PLUGIN.VERSION}`
+					`[Hisar] A new version (v${latestVersion}) is available!\nCurrent version: v${PLUGIN.VERSION}`
 				)
 				return false
 			}
 		})
 		.catch((error) => {
-			console.error('[WakaTime] Error verifying latest version', error)
+			console.error('[Hisar] Error verifying latest version', error)
 			return false
 		})
 }
@@ -71,7 +71,7 @@ export class HostInformation {
 		// Wakatime uses the user agent to identify the application, OS and extension.
 		const APP_NAME = host.name as string
 		const APP_NAME_L = APP_NAME.toLocaleLowerCase().replace(' ', '-')
-		const PLUGIN_NAME = `adobe-${APP_NAME_L}-wakatime/${PLUGIN.VERSION}`
+		const PLUGIN_NAME = `hisar-dosya-bilgi-${APP_NAME_L}/${PLUGIN.VERSION}`
 		// We need to remove any numbers from the platform as win32/win10 is not recognized and will be
 		// labeled as Unknown OS. Wakatime accepts {os_name}_{os_version} format.
 		const AGENT_OS = `${platform().replace(/\d/g, '')}_${arch()}`
@@ -107,12 +107,12 @@ export class HostInformation {
 			const appId = HOST_INFO.appId as keyof typeof ids
 			const name = ids[appId] || 'UNKNOWN'
 
-			console.log('[WakaTime] App name:', name, appId)
+			console.log('[Hisar] App name:', name, appId)
 			return name
 		})()
 
 		const APP_NAME_L = APP_NAME.toLowerCase().replace(' ', '-')
-		const PLUGIN_NAME = `adobe-${APP_NAME_L}-wakatime/${PLUGIN.VERSION}`
+		const PLUGIN_NAME = `hisar-dosya-bilgi-${APP_NAME_L}/${PLUGIN.VERSION}`
 		const AGENT_OS = `${platform().replace(/\d/g, '')}_${arch()}`
 		const USER_AGENT = `${APP_NAME}/${HOST_INFO.appVersion} ${AGENT_OS} ${PLUGIN_NAME}`
 

@@ -1,6 +1,6 @@
 {
-	"id": "typescript.webpack.wakatime",
-	"name": "Wakatime",
+	"id": "com.hisarkapisi.dosyabilgi",
+	"name": "Hisar Dosya Bilgi",
 	"version": "1.0.0",
 	"main": "index.html",
 	"host": {
@@ -16,7 +16,7 @@
 	},
 	"requiredPermissions": {
 		"network": {
-			"domains": ["https://*.wakatime.com", "https://api.github.com"]
+			"domains": ["https://adobepremierbilgi.hisarlab.com"]
 		},
 		"launchProcess": {
 			"schemes": ["https"]
@@ -25,9 +25,9 @@
 	"entrypoints": [
 		{
 			"type": "panel",
-			"id": "wakatime",
+			"id": "hisardosyabilgi",
 			"label": {
-				"default": "Wakatime"
+				"default": "Hisar Dosya Bilgi"
 			},
 			"minimumSize": {
 				"width": 1,

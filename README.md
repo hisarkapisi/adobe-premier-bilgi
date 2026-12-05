@@ -7,8 +7,8 @@ Kurulum: 2026-12-05 (Onur onayıyla). Editörler: Yasin, Baybars, Sefa, Furkan, 
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `eklenti/hisar-dosya-bilgi-cep.zip` | Editörlere verilen Premiere eklentisi (kurulum: `eklenti/EDITOR-KURULUM.md`) |
-| `eklenti/kaynak/` | Eklentinin yamalı kaynak kodu (MIT). Derleme: `npm ci && npm run build:cep` → `dist/` klasörü `wakatime-adobe` adıyla zip'lenir |
+| `eklenti/hisar-dosya-bilgi-cep.zip` | Editörlere verilen Premiere eklentisi (kurulum: `eklenti/EDITOR-KURULUM.md`; editörün Claude'u için hazır talimat: `eklenti/CLAUDE-KURULUM.md`) |
+| `eklenti/kaynak/` | Eklentinin kaynak kodu (MIT; bkz. `eklenti/kaynak/KAYNAK.md`). Derleme: `npm ci && npm run build:cep` → `dist/` klasörü `hisar-dosya-bilgi` adıyla zip'lenir |
 | `eklenti/hisar-yamasi.diff` | Eklentinin orijinalinden farkı |
 | `server.py`, `Dockerfile`, `docker-compose.yml` | Sunucudaki alıcı servis (Coolify "Premiere Sinyali" / "Premiere Alici") |
 | `olustur.py` | Alıcıyı sunucuda derler ve Coolify'da başlatır |
@@ -25,7 +25,8 @@ Amaç (Onur, 2026-12-05): editör Premiere'de bir video projesi açınca o video
    (`eklenti/hisar-yamasi.diff`, kaynak commit `e8ec760`; yamalı kaynak `eklenti/kaynak/`, lisans MIT):
    - adres WakaTime yerine `https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats`;
    - Premiere'de açık projenin yolu (`app.project.path`) ve projedeki medya dosyalarının **ad + bayt boyutu** (en büyük 50; 10 dakikada bir yeniden okunur);
-   - orijinal depodan "güncelleme var" uyarısı kapalı (o sürüm veriyi WakaTime'a gönderir); menü adı **Hisar Dosya Bilgi**.
+   - WakaTime ile bağı yok (2026-12-05, Onur isteği): kimlik `com.hisarkapisi.dosyabilgi`, klasör `hisar-dosya-bilgi`, yalnız Premiere, Türkçe arayüz, güncelleme denetimi kapalı; menü adı **Hisar Dosya Bilgi**.
+   - Anahtar biçimi `hkz_...` (orijinal eklenti yalnız WakaTime UUID'si kabul ediyordu; düzeltildi).
    - Her 2 dakikada bir gönderir; panel kapalıysa göndermez.
 2. **Alıcı** (`server.py`, Coolify proje "Premiere Sinyali", servis "Premiere Alici", imaj `premiere-alici:<etiket>`): anahtarı doğrular,
    sinyali `hat.premiere_sinyalleri`'ne ekler. DB kullanıcısı `premiere_alici` yalnız bu tabloya ekleyebilir.

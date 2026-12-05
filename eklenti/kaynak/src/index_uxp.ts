@@ -7,13 +7,13 @@ import '@spectrum-web-components/field-label/sp-field-label.js'
 
 // Local
 import { app } from 'photoshop'
-import { WakaTimePlugin } from './app'
+import { HisarDosyaBilgi } from './app'
 import { HostInformation } from './utils'
 
-WakaTimePlugin.getActiveFile = async () => {
+HisarDosyaBilgi.getActiveFile = async () => {
 	return app.activeDocument.path || app.activeDocument.name
 }
 
 HostInformation.init_UXP()
-WakaTimePlugin.initialize()
-WakaTimePlugin.initListeners()
+HisarDosyaBilgi.initialize()
+HisarDosyaBilgi.initListeners()

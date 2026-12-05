@@ -1,24 +1,24 @@
 import './styles.css'
 import { ELEMENTS, CONFIG, STATUS } from './constants'
 import { updateConnectionStatus, isLastestVersion } from './utils'
-import { sendHeartbeat } from './wakatime'
+import { sendHeartbeat } from './gonder'
 import Storage from './storage'
 
-export class WakaTimePlugin {
+export class HisarDosyaBilgi {
 	private static intervalRef: NodeJS.Timer | null = null
 
 	public static async getActiveFile(): Promise<any> {}
 
 	public static initialize(): void {
-		console.log('[WakaTime] Initializing WakaTime plugin')
-		console.log(`[WakaTime] Heartbeat interval: ${CONFIG.HEARTBEAT_INTERVAL}ms`)
+		console.log('[Hisar] Eklenti basliyor')
+		console.log(`[Hisar] Heartbeat interval: ${CONFIG.HEARTBEAT_INTERVAL}ms`)
 
 		Storage.restoreConfigs()
 		this.init()
 	}
 
 	public static stop(): void {
-		console.log('[WakaTime] Stopping WakaTime interval')
+		console.log('[Hisar] Gonderim durdu')
 		clearInterval(this.intervalRef)
 	}
 
@@ -31,11 +31,11 @@ export class WakaTimePlugin {
 		}
 
 		this.intervalRef = setInterval(async () => {
-			console.log('[WakaTime] Created heartbeat interval')
+			console.log('[Hisar] Created heartbeat interval')
 			if (isDisabled) return
 
 			const activeFile = await this.getActiveFile()
-			console.log('[Wakatime] Active file:', activeFile)
+			console.log('[Hisar] Active file:', activeFile)
 			if (!activeFile) return
 
 			const heartbeatResponse = await sendHeartbeat({
@@ -43,7 +43,7 @@ export class WakaTimePlugin {
 				time: Date.now(),
 			})
 
-			console.log('[Wakatime] Heartbeat response:', heartbeatResponse)
+			console.log('[Hisar] Heartbeat response:', heartbeatResponse)
 
 			if (isDisabled) {
 				updateConnectionStatus(STATUS.DISCONNECTED)
@@ -77,7 +77,7 @@ export class WakaTimePlugin {
 	}
 
 	private static handleApiKeySaveClick = async (): Promise<void> => {
-		console.log('[WakaTime] Updating API key')
+		console.log('[Hisar] Updating API key')
 		await Storage.saveSecureKey()
 		this.init()
 	}

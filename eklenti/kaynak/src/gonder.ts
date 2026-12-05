@@ -8,17 +8,17 @@ interface HeartbeatData {
 }
 export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
 	const { file, time } = data
-	console.log('[WakaTime] Sending heartbeat:', file)
+	console.log('[Hisar] Sending heartbeat:', file)
 
 	const apiKey = Storage.getApiKey()
 	if (!apiKey) {
-		console.error('[WakaTime] No API key provided for sendHearteat()')
+		console.error('[Hisar] No API key provided for sendHearteat()')
 		return STATUS.NO_API_KEY_PROVIDED
 	}
 
 	const project = Storage.getProjectName()
 
-	const response = await fetch(`${CONFIG.WAKATIME_API_ENDPOINT}?api_key=${apiKey}`, {
+	const response = await fetch(`${CONFIG.SUNUCU_ADRESI}?api_key=${apiKey}`, {
 		method: 'POST',
 		credentials: 'omit',
 		redirect: 'follow',
@@ -44,7 +44,7 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
 		},
 	})
 		.then((res) => {
-			console.log('[WakaTime] Heartbeat received', res)
+			console.log('[Hisar] Heartbeat received', res)
 			if (res.status === 500) return STATUS.SERVER_ERROR
 			else if (res.status === 401 || res.status === 403) return STATUS.INVALID_API_KEY
 			else if (!res.ok) return STATUS.BAD_REQUEST
@@ -52,7 +52,7 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
 			return STATUS.CONNECTED
 		})
 		.catch((err) => {
-			console.error('[WakaTime] Fetch error\n', err)
+			console.error('[Hisar] Fetch error\n', err)
 			return STATUS.BAD_REQUEST
 		})
 

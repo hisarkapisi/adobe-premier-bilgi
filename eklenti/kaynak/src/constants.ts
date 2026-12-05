@@ -4,11 +4,11 @@ export const PLUGIN = {
 }
 
 export enum CONFIG {
-	WAKATIME_API_ENDPOINT = 'https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
-	STORAGE_PLUGIN_ENABLED = 'secure_wakatime_enabled',
-	STORAGE_API_KEY = 'secure_wakatime_key',
-	STORAGE_MACHINE = 'secure_wakatime_machine',
-	STORAGE_PROJECTNAME = 'secure_wakatime_project_name',
+	SUNUCU_ADRESI = 'https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
+	STORAGE_PLUGIN_ENABLED = 'hisar_dosya_bilgi_enabled',
+	STORAGE_API_KEY = 'hisar_dosya_bilgi_key',
+	STORAGE_MACHINE = 'hisar_dosya_bilgi_machine',
+	STORAGE_PROJECTNAME = 'hisar_dosya_bilgi_project_name',
 	HEARTBEAT_INTERVAL = 120000, //* 2min interval
 }
 

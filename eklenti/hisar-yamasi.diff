@@ -1,8 +1,58 @@
+diff --git a/package.json b/package.json
+index d1f1a7c..7433f11 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+-  "name": "wakatime-photoshop-plugin",
++  "name": "hisar-dosya-bilgi",
+   "version": "1.2.1",
+-  "description": "Wakatime plugin to track time spend on Photoshop",
++  "description": "Hisar Kapisi: Premiere projesindeki medya dosyalarini ofisin video listesine bildirir (adobe-wakatime tabanli, MIT)",
+   "scripts": {
+     "dev:uxp": "cross-env TYPE=uxp webpack",
+     "dev:cep": "cross-env TYPE=cep webpack",
 diff --git a/plugin/CSXS/manifest.xml b/plugin/CSXS/manifest.xml
-index 54fec53..d65a2ba 100644
+index 54fec53..17452ff 100644
 --- a/plugin/CSXS/manifest.xml
 +++ b/plugin/CSXS/manifest.xml
-@@ -52,7 +52,7 @@
+@@ -1,24 +1,11 @@
+ <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+-<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ExtensionBundleId="typescript.webpack.wakatime" ExtensionBundleVersion="1.0" Version="6.0">
++<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ExtensionBundleId="com.hisarkapisi.dosyabilgi" ExtensionBundleName="Hisar Dosya Bilgi" ExtensionBundleVersion="1.1.0" Version="6.0">
+     <ExtensionList>
+-        <Extension Id="typescript.webpack.wakatime.panel" Version="1.0"/>
++        <Extension Id="com.hisarkapisi.dosyabilgi.panel" Version="1.1.0"/>
+     </ExtensionList>
+     <ExecutionEnvironment>
+         <HostList>
+-            <!-- Uncomment the two next lines if you want to be loaded by Photoshop -->
+-            <!--<Host Name="PHSP" Version="[0.0,99.9]"/>-->
+-            <!--<Host Name="PHXS" Version="[0.0,99.9]"/>-->
+-            <Host Name="IDSN" Version="[0.0,99.9]"/>
+-            <Host Name="AICY" Version="[0.0,99.9]"/>
+-            <Host Name="ILST" Version="[0.0,99.9]"/>
+             <Host Name="PPRO" Version="[0.0,99.9]"/>
+-            <Host Name="PRLD" Version="[0.0,99.9]"/>
+-            <Host Name="AEFT" Version="[0.0,99.9]"/>
+-            <Host Name="FLPR" Version="[0.0,99.9]"/>
+-            <Host Name="AUDT" Version="[0.0,99.9]"/>
+-            <Host Name="DRWV" Version="[0.0,99.9]"/>
+-            <Host Name="KBRG" Version="[0.0,99.9]"/>
+-            <Host Name="RUSH" Version="[0.0,99.9]"/>
+         </HostList>
+         <LocaleList>
+             <Locale Code="All"/>
+@@ -28,7 +15,7 @@
+         </RequiredRuntimeList>
+     </ExecutionEnvironment>
+     <DispatchInfoList>
+-        <Extension Id="typescript.webpack.wakatime.panel">
++        <Extension Id="com.hisarkapisi.dosyabilgi.panel">
+             <DispatchInfo>
+                 <Resources>
+                     <MainPath>./index.html</MainPath>
+@@ -52,7 +39,7 @@
                  </Lifecycle>
                  <UI>
                      <Type>Panel</Type>
@@ -11,6 +61,106 @@ index 54fec53..d65a2ba 100644
                      <Geometry>
                          <Size>
                              <Height>400</Height>
+diff --git a/plugin/manifest.json b/plugin/manifest.json
+index 99d2736..9a30a4a 100644
+--- a/plugin/manifest.json
++++ b/plugin/manifest.json
+@@ -1,6 +1,6 @@
+ {
+-	"id": "typescript.webpack.wakatime",
+-	"name": "Wakatime",
++	"id": "com.hisarkapisi.dosyabilgi",
++	"name": "Hisar Dosya Bilgi",
+ 	"version": "1.0.0",
+ 	"main": "index.html",
+ 	"host": {
+@@ -16,7 +16,7 @@
+ 	},
+ 	"requiredPermissions": {
+ 		"network": {
+-			"domains": ["https://*.wakatime.com", "https://api.github.com"]
++			"domains": ["https://adobepremierbilgi.hisarlab.com"]
+ 		},
+ 		"launchProcess": {
+ 			"schemes": ["https"]
+@@ -25,9 +25,9 @@
+ 	"entrypoints": [
+ 		{
+ 			"type": "panel",
+-			"id": "wakatime",
++			"id": "hisardosyabilgi",
+ 			"label": {
+-				"default": "Wakatime"
++				"default": "Hisar Dosya Bilgi"
+ 			},
+ 			"minimumSize": {
+ 				"width": 1,
+diff --git a/src/app.ts b/src/app.ts
+index 0051070..4a41f46 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,24 +1,24 @@
+ import './styles.css'
+ import { ELEMENTS, CONFIG, STATUS } from './constants'
+ import { updateConnectionStatus, isLastestVersion } from './utils'
+-import { sendHeartbeat } from './wakatime'
++import { sendHeartbeat } from './gonder'
+ import Storage from './storage'
+ 
+-export class WakaTimePlugin {
++export class HisarDosyaBilgi {
+ 	private static intervalRef: NodeJS.Timer | null = null
+ 
+ 	public static async getActiveFile(): Promise<any> {}
+ 
+ 	public static initialize(): void {
+-		console.log('[WakaTime] Initializing WakaTime plugin')
+-		console.log(`[WakaTime] Heartbeat interval: ${CONFIG.HEARTBEAT_INTERVAL}ms`)
++		console.log('[Hisar] Eklenti basliyor')
++		console.log(`[Hisar] Heartbeat interval: ${CONFIG.HEARTBEAT_INTERVAL}ms`)
+ 
+ 		Storage.restoreConfigs()
+ 		this.init()
+ 	}
+ 
+ 	public static stop(): void {
+-		console.log('[WakaTime] Stopping WakaTime interval')
++		console.log('[Hisar] Gonderim durdu')
+ 		clearInterval(this.intervalRef)
+ 	}
+ 
+@@ -31,11 +31,11 @@ export class WakaTimePlugin {
+ 		}
+ 
+ 		this.intervalRef = setInterval(async () => {
+-			console.log('[WakaTime] Created heartbeat interval')
++			console.log('[Hisar] Created heartbeat interval')
+ 			if (isDisabled) return
+ 
+ 			const activeFile = await this.getActiveFile()
+-			console.log('[Wakatime] Active file:', activeFile)
++			console.log('[Hisar] Active file:', activeFile)
+ 			if (!activeFile) return
+ 
+ 			const heartbeatResponse = await sendHeartbeat({
+@@ -43,7 +43,7 @@ export class WakaTimePlugin {
+ 				time: Date.now(),
+ 			})
+ 
+-			console.log('[Wakatime] Heartbeat response:', heartbeatResponse)
++			console.log('[Hisar] Heartbeat response:', heartbeatResponse)
+ 
+ 			if (isDisabled) {
+ 				updateConnectionStatus(STATUS.DISCONNECTED)
+@@ -77,7 +77,7 @@ export class WakaTimePlugin {
+ 	}
+ 
+ 	private static handleApiKeySaveClick = async (): Promise<void> => {
+-		console.log('[WakaTime] Updating API key')
++		console.log('[Hisar] Updating API key')
+ 		await Storage.saveSecureKey()
+ 		this.init()
+ 	}
 diff --git a/src/cep-globals.d.ts b/src/cep-globals.d.ts
 new file mode 100644
 index 0000000..7cb059a
@@ -19,10 +169,10 @@ index 0000000..7cb059a
 @@ -0,0 +1 @@
 +declare var CSInterface: any
 diff --git a/src/constants.ts b/src/constants.ts
-index 3ea15b2..580ca5e 100644
+index 3ea15b2..5a16d84 100644
 --- a/src/constants.ts
 +++ b/src/constants.ts
-@@ -1,10 +1,10 @@
+@@ -1,14 +1,14 @@
  export const PLUGIN = {
  	VERSION: require('../package.json').version.toString(),
 -	UPDATE_URL: 'https://api.github.com/repos/ZEBAS204/adobe-wakatime/releases/latest',
@@ -31,15 +181,136 @@ index 3ea15b2..580ca5e 100644
  
  export enum CONFIG {
 -	WAKATIME_API_ENDPOINT = 'https://api.wakatime.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
-+	WAKATIME_API_ENDPOINT = 'https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
- 	STORAGE_PLUGIN_ENABLED = 'secure_wakatime_enabled',
- 	STORAGE_API_KEY = 'secure_wakatime_key',
- 	STORAGE_MACHINE = 'secure_wakatime_machine',
+-	STORAGE_PLUGIN_ENABLED = 'secure_wakatime_enabled',
+-	STORAGE_API_KEY = 'secure_wakatime_key',
+-	STORAGE_MACHINE = 'secure_wakatime_machine',
+-	STORAGE_PROJECTNAME = 'secure_wakatime_project_name',
++	SUNUCU_ADRESI = 'https://adobepremierbilgi.hisarlab.com/api/v1/users/current/heartbeats', // ?api_key=... will be append at the end
++	STORAGE_PLUGIN_ENABLED = 'hisar_dosya_bilgi_enabled',
++	STORAGE_API_KEY = 'hisar_dosya_bilgi_key',
++	STORAGE_MACHINE = 'hisar_dosya_bilgi_machine',
++	STORAGE_PROJECTNAME = 'hisar_dosya_bilgi_project_name',
+ 	HEARTBEAT_INTERVAL = 120000, //* 2min interval
+ }
+ 
+diff --git a/src/gonder.ts b/src/gonder.ts
+index ea9437a..bc90534 100644
+--- a/src/gonder.ts
++++ b/src/gonder.ts
+@@ -8,17 +8,17 @@ interface HeartbeatData {
+ }
+ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
+ 	const { file, time } = data
+-	console.log('[WakaTime] Sending heartbeat:', file)
++	console.log('[Hisar] Sending heartbeat:', file)
+ 
+ 	const apiKey = Storage.getApiKey()
+ 	if (!apiKey) {
+-		console.error('[WakaTime] No API key provided for sendHearteat()')
++		console.error('[Hisar] No API key provided for sendHearteat()')
+ 		return STATUS.NO_API_KEY_PROVIDED
+ 	}
+ 
+ 	const project = Storage.getProjectName()
+ 
+-	const response = await fetch(`${CONFIG.WAKATIME_API_ENDPOINT}?api_key=${apiKey}`, {
++	const response = await fetch(`${CONFIG.SUNUCU_ADRESI}?api_key=${apiKey}`, {
+ 		method: 'POST',
+ 		credentials: 'omit',
+ 		redirect: 'follow',
+@@ -31,6 +31,8 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
+ 			category: 'designing',
+ 			language: HostInformation.APP_NAME,
+ 			plugin: HostInformation.PLUGIN_NAME,
++			// Hisar Kapisi: Premiere projesindeki medya dosyalari (ad + boyut)
++			medya: (globalThis as any).__hisarMedya || [],
+ 		}),
+ 		headers: {
+ 			'Content-Type': 'application/json',
+@@ -42,7 +44,7 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
+ 		},
+ 	})
+ 		.then((res) => {
+-			console.log('[WakaTime] Heartbeat received', res)
++			console.log('[Hisar] Heartbeat received', res)
+ 			if (res.status === 500) return STATUS.SERVER_ERROR
+ 			else if (res.status === 401 || res.status === 403) return STATUS.INVALID_API_KEY
+ 			else if (!res.ok) return STATUS.BAD_REQUEST
+@@ -50,7 +52,7 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
+ 			return STATUS.CONNECTED
+ 		})
+ 		.catch((err) => {
+-			console.error('[WakaTime] Fetch error\n', err)
++			console.error('[Hisar] Fetch error\n', err)
+ 			return STATUS.BAD_REQUEST
+ 		})
+ 
 diff --git a/src/index.ejs b/src/index.ejs
-index 3908367..f4db2bb 100644
+index 3908367..b99f5b9 100644
 --- a/src/index.ejs
 +++ b/src/index.ejs
-@@ -91,10 +91,7 @@
+@@ -27,40 +27,40 @@
+ 	</head>
+ 	<body>
+ 		<sp-theme class="wrapper" theme="spectrum" color="dark" scale="medium">
+-			<sp-link id="waka_update_available" href="https://github.com/ZEBAS204/adobe-wakatime/releases/latest" quiet>
+-				A new version is available!
++			<sp-link id="waka_update_available" href="#" quiet style="display:none">
++				Yeni sürüm var
+ 			</sp-link>
+ 
+ 			<div class="row" style="align-items: baseline">
+-				<h5>Status</h5>
++				<h5>Durum</h5>
+ 				<sp-status-light id="connectionStatus" size="m" variant="negative">
+-					Disconnected
++					Bağlı değil
+ 				</sp-status-light>
+ 			</div>
+ 
+ 			<sp-divider size="s"></sp-divider>
+ 
+ 			<div>
+-				<sp-field-label for="waka_key">Your API key</sp-field-label>
++				<sp-field-label for="waka_key">Anahtar</sp-field-label>
+ 				<div class="row">
+ 					<sp-textfield
+ 						id="waka_key"
+ 						type="password"
+-						placeholder="API key (waka_...)"
++						placeholder="hkz_..."
+ 					></sp-textfield>
+-					<sp-button id="waka_submitkey" size="m" variant="accent">Save</sp-button>
++					<sp-button id="waka_submitkey" size="m" variant="accent">Kaydet</sp-button>
+ 				</div>
+ 			</div>
+ 			<div id="waka_error_msg"></div>
+ 
+-			<h5>Plugin Configuration</h5>
++			<h5>Ayarlar</h5>
+ 			<sp-divider size="s"></sp-divider>
+ 
+ 			<sp-checkbox id="waka_enabled" size="m" checked>
+-				Plugin enabled
++				Açık (bilgi gönder)
+ 			</sp-checkbox>
+ 
+-			<div>
++			<div style="display:none">
+ 				<sp-field-label for="waka_api_hostname">
+ 					Project name
+ 				</sp-field-label>
+@@ -83,18 +83,15 @@
+ 			<% } %>
+ 
+ 			<footer>
+-				<sp-action-button id="waka_reset_config">Reset</sp-action-button>
+-				<sp-action-button id="waka_save_config">Save</sp-action-button>
++				<sp-action-button id="waka_reset_config">Sıfırla</sp-action-button>
++				<sp-action-button id="waka_save_config">Kaydet</sp-action-button>
+ 			</footer>
+ 			<sp-divider size="s"></sp-divider>
+ 
  			<div style="flex: 1 1 auto"></div>
  
  			<sp-body class="small_text" size="xs">
@@ -47,15 +318,24 @@ index 3908367..f4db2bb 100644
 -				<sp-link href="https://wakatime.com/api-key" quiet>
 -					https://wakatime.com/api-key
 -				</sp-link>
-+				<span>Hisar Kapısı sürümü: veri adobepremierbilgi.hisarlab.com adresine gider. Anahtarı ofisten alın.</span>
++				<span>Hisar Kapısı · Açık Premiere projesindeki dosyaların adı ve boyutu ofisin video listesine bildirilir. Panel açık kalmalı.</span>
  			</sp-body>
  		</sp-theme>
  		<%= htmlWebpackPlugin.tags.bodyTags %>
 diff --git a/src/index_cep.ts b/src/index_cep.ts
-index 4f002d0..449aba2 100644
+index 4f002d0..8eaec13 100644
 --- a/src/index_cep.ts
 +++ b/src/index_cep.ts
-@@ -23,6 +23,32 @@ const asyncEvalScript = (script: string): Promise<string> => {
+@@ -11,7 +11,7 @@ import '@spectrum-web-components/divider/sp-divider.js'
+ import '@spectrum-web-components/button/sp-button.js'
+ import '@spectrum-web-components/link/sp-link.js'
+ // Local
+-import { WakaTimePlugin } from './app'
++import { HisarDosyaBilgi } from './app'
+ import { HostInformation } from './utils'
+ 
+ const csInterface = new CSInterface()
+@@ -23,12 +23,38 @@ const asyncEvalScript = (script: string): Promise<string> => {
  	})
  }
  
@@ -88,10 +368,26 @@ index 4f002d0..449aba2 100644
  const updateTheme = () => {
  	const themeInfo = csInterface.getHostEnvironment().appSkinInfo
  	const element = document.querySelector('sp-theme')
-@@ -57,6 +83,21 @@ const updateTheme = () => {
+ 
+ 	if (!element || !themeInfo) return
+-	console.log('[WakaTime] Updating theme', themeInfo)
++	console.log('[Hisar] Updating theme', themeInfo)
+ 
+ 	const getRgbLightness = ({ red, green, blue }: { [key: string]: number }) => {
+ 		if (!green || !red || !blue) return
+@@ -50,13 +76,28 @@ const updateTheme = () => {
+ 	else if (value <= LIGHT * 3) theme = 'lightest'
+ 	else if (value <= LIGHT * 4) theme = 'light'
+ 
+-	console.log('[WakaTime] Updating "sp-theme" to', theme)
++	console.log('[Hisar] Updating "sp-theme" to', theme)
+ 	const { red, green, blue } = themeInfo.panelBackgroundColor.color
+ 	element.style.background = `rgb(${red},${green},${blue})`
+ 	element.setAttribute('color', theme)
  }
  
- WakaTimePlugin.getActiveFile = async () => {
+-WakaTimePlugin.getActiveFile = async () => {
++HisarDosyaBilgi.getActiveFile = async () => {
 +	// Hisar Kapisi: Premiere'de app.activeDocument yoktur; acik projenin (.prproj) yolu ve
 +	// projede kullanilan medya dosyalarinin ad + boyutu gonderilir (video klasoru QNAP dizininden bulunur)
 +	if (csInterface.getHostEnvironment().appName === 'PPRO') {
@@ -110,11 +406,46 @@ index 4f002d0..449aba2 100644
  	const currentDocument = await asyncEvalScript('app.activeDocument.fullName')
  	// ERROR 1302 === no active document
  	if (currentDocument.startsWith('Error 1302:')) return null
+@@ -69,9 +110,9 @@ WakaTimePlugin.getActiveFile = async () => {
+ }
+ 
+ HostInformation.init_CEP()
+-console.log('[WakaTime] Host name:', HostInformation.HOST_NAME)
+-WakaTimePlugin.initialize()
+-WakaTimePlugin.initListeners()
++console.log('[Hisar] Host name:', HostInformation.HOST_NAME)
++HisarDosyaBilgi.initialize()
++HisarDosyaBilgi.initListeners()
+ 
+ //* All links must be handled or else the extension will be used like a browser
+ document.querySelectorAll('sp-link')?.forEach((el) => {
+diff --git a/src/index_uxp.ts b/src/index_uxp.ts
+index eb26ea4..523859a 100644
+--- a/src/index_uxp.ts
++++ b/src/index_uxp.ts
+@@ -7,13 +7,13 @@ import '@spectrum-web-components/field-label/sp-field-label.js'
+ 
+ // Local
+ import { app } from 'photoshop'
+-import { WakaTimePlugin } from './app'
++import { HisarDosyaBilgi } from './app'
+ import { HostInformation } from './utils'
+ 
+-WakaTimePlugin.getActiveFile = async () => {
++HisarDosyaBilgi.getActiveFile = async () => {
+ 	return app.activeDocument.path || app.activeDocument.name
+ }
+ 
+ HostInformation.init_UXP()
+-WakaTimePlugin.initialize()
+-WakaTimePlugin.initListeners()
++HisarDosyaBilgi.initialize()
++HisarDosyaBilgi.initListeners()
 diff --git a/src/storage.ts b/src/storage.ts
-index 7232560..6921f4b 100644
+index 7232560..930520e 100644
 --- a/src/storage.ts
 +++ b/src/storage.ts
-@@ -16,13 +16,16 @@ export default class Storage {
+@@ -16,15 +16,18 @@ export default class Storage {
  
  		//* MAC bug fix: can't read input as password.
  		userInput.type = 'text'
@@ -131,31 +462,189 @@ index 7232560..6921f4b 100644
 -		if (!key.length || !re.test(key)) {
 +		if (!key.length || !(re.test(key) || reHisar.test(key))) {
  			userInput.setAttribute('invalid', 'true')
- 			errorMessage.textContent = 'Invalid API key'
+-			errorMessage.textContent = 'Invalid API key'
++			errorMessage.textContent = 'Anahtar geçersiz'
  			return
+ 		}
+ 
+@@ -60,7 +63,7 @@ export default class Storage {
+ 		) as HTMLInputElement
+ 		const isEnabled = checkbox.checked
+ 
+-		console.log(`[WakaTime] Extension ${isEnabled ? 'enabled' : 'disabled'}`)
++		console.log(`[Hisar] Extension ${isEnabled ? 'enabled' : 'disabled'}`)
+ 		localStorage.setItem(CONFIG.STORAGE_PLUGIN_ENABLED, isEnabled.toString())
+ 	}
+ 
+@@ -83,18 +86,18 @@ export default class Storage {
+ 		const projectName = projectInput?.value?.trim()
+ 
+ 		if (!projectName) {
+-			console.log('[WakaTime] Cleared project name')
++			console.log('[Hisar] Cleared project name')
+ 			projectInput.value = ''
+ 			localStorage.removeItem(CONFIG.STORAGE_PROJECTNAME)
+ 			return
+ 		}
+ 
+-		console.log(`[Wakatime] Saving project name: "${projectName}"`)
++		console.log(`[Hisar] Saving project name: "${projectName}"`)
+ 		localStorage.setItem(CONFIG.STORAGE_PROJECTNAME, projectName)
+ 	}
+ 
+ 	public static getProjectName(): string | null {
+-		console.log('[Wakatime] Requesting project name...')
++		console.log('[Hisar] Requesting project name...')
+ 
+ 		const projectValue = localStorage.getItem(CONFIG.STORAGE_PROJECTNAME)
+ 		const project = projectValue?.length ? projectValue : null
+@@ -107,7 +110,7 @@ export default class Storage {
+ 	}
+ 
+ 	public static getMachineName(): string | null {
+-		console.log('[Wakatime] Requesting machine name...')
++		console.log('[Hisar] Requesting machine name...')
+ 
+ 		const machineValue = localStorage.getItem(CONFIG.STORAGE_MACHINE)
+ 		const machine = machineValue?.length ? machineValue : null
+@@ -116,7 +119,7 @@ export default class Storage {
+ 		const input = document.getElementById(ELEMENTS.API_HOSTNAME) as HTMLInputElement
+ 		if (input && machine) input.value = machine
+ 
+-		console.log('[Wakatime] Machine name:', machine)
++		console.log('[Hisar] Machine name:', machine)
+ 		return machine
+ 	}
+ 
+@@ -126,13 +129,13 @@ export default class Storage {
+ 
+ 		if (!machineName) return
+ 
+-		console.log(`[Wakatime] Saving machine name as "${machineName}"`)
++		console.log(`[Hisar] Saving machine name as "${machineName}"`)
+ 		localStorage.setItem(CONFIG.STORAGE_MACHINE, machineName)
+ 	}
+ 
+ 	public static manageStorage(shouldReset: boolean = false): void {
+ 		if (shouldReset) {
+-			console.log('[Wakatime] Resetting configuration...')
++			console.log('[Hisar] Resetting configuration...')
+ 
+ 			localStorage.removeItem(CONFIG.STORAGE_MACHINE)
+ 			localStorage.removeItem(CONFIG.STORAGE_PROJECTNAME)
+@@ -146,7 +149,7 @@ export default class Storage {
+ 			return
+ 		}
+ 
+-		console.log('[Wakatime] Saving configuration...')
++		console.log('[Hisar] Saving configuration...')
+ 		Storage.saveMachine()
+ 		Storage.saveProjectName()
+ 	}
 diff --git a/src/utils.ts b/src/utils.ts
-index 63ee05b..16a33e6 100644
+index 63ee05b..26d7c3e 100644
 --- a/src/utils.ts
 +++ b/src/utils.ts
-@@ -29,6 +29,8 @@ export const updateConnectionStatus = (status: STATUS) => {
+@@ -6,34 +6,36 @@ export const updateConnectionStatus = (status: STATUS) => {
+ 
+ 	switch (status) {
+ 		case STATUS.CONNECTED:
+-			connectionStatus.innerText = 'Connected'
++			connectionStatus.innerText = 'Bağlı'
+ 			connectionStatus.setAttribute('variant', 'positive')
+ 			break
+ 
+ 		case STATUS.INVALID_API_KEY:
+ 		case STATUS.UNAUTHORIZED:
+-			connectionStatus.innerText = 'Unauthorized'
++			connectionStatus.innerText = 'Anahtar geçersiz'
+ 			connectionStatus.setAttribute('variant', 'notice')
+ 			break
+ 
+ 		case STATUS.SERVER_ERROR:
+-			connectionStatus.innerText = 'Unavailable'
++			connectionStatus.innerText = 'Sunucu yanıt vermiyor'
+ 			connectionStatus.setAttribute('variant', 'negative')
+ 			break
+ 
+ 		default:
+-			connectionStatus.innerText = 'Disconnected'
++			connectionStatus.innerText = 'Bağlı değil'
+ 			connectionStatus.setAttribute('variant', 'negative')
+ 	}
+ }
  
  export const isLastestVersion = async (): Promise<boolean> => {
- 	console.log('[WakaTime] Checking latest plugin version...')
+-	console.log('[WakaTime] Checking latest plugin version...')
++	console.log('[Hisar] Checking latest plugin version...')
 +	// Hisar Kapisi surumu: orijinal depodan guncelleme onerilmez (o surum veriyi WakaTime'a gonderir)
 +	if (!PLUGIN.UPDATE_URL) return true
  
  	return await fetch(PLUGIN.UPDATE_URL)
  		.then((response) => {
-diff --git a/src/wakatime.ts b/src/wakatime.ts
-index ea9437a..6286377 100644
---- a/src/wakatime.ts
-+++ b/src/wakatime.ts
-@@ -31,6 +31,8 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
- 			category: 'designing',
- 			language: HostInformation.APP_NAME,
- 			plugin: HostInformation.PLUGIN_NAME,
-+			// Hisar Kapisi: Premiere projesindeki medya dosyalari (ad + boyut)
-+			medya: (globalThis as any).__hisarMedya || [],
- 		}),
- 		headers: {
- 			'Content-Type': 'application/json',
+ 			if (!response.ok)
+-				throw new Error(`[WakaTime] GitHub API request failed with status: ${response.status}`)
++				throw new Error(`[Hisar] GitHub API request failed with status: ${response.status}`)
+ 			return response.json()
+ 		})
+ 		.then((data) => {
+@@ -42,17 +44,17 @@ export const isLastestVersion = async (): Promise<boolean> => {
+ 			const latestVersion = data.tag_name.replace('v', '')
+ 
+ 			if (latestVersion === PLUGIN.VERSION) {
+-				console.log(`[WakaTime] Using the latest version (v${PLUGIN.VERSION})`)
++				console.log(`[Hisar] Using the latest version (v${PLUGIN.VERSION})`)
+ 				return true
+ 			} else {
+ 				console.log(
+-					`[WakaTime] A new version (v${latestVersion}) is available!\nCurrent version: v${PLUGIN.VERSION}`
++					`[Hisar] A new version (v${latestVersion}) is available!\nCurrent version: v${PLUGIN.VERSION}`
+ 				)
+ 				return false
+ 			}
+ 		})
+ 		.catch((error) => {
+-			console.error('[WakaTime] Error verifying latest version', error)
++			console.error('[Hisar] Error verifying latest version', error)
+ 			return false
+ 		})
+ }
+@@ -69,7 +71,7 @@ export class HostInformation {
+ 		// Wakatime uses the user agent to identify the application, OS and extension.
+ 		const APP_NAME = host.name as string
+ 		const APP_NAME_L = APP_NAME.toLocaleLowerCase().replace(' ', '-')
+-		const PLUGIN_NAME = `adobe-${APP_NAME_L}-wakatime/${PLUGIN.VERSION}`
++		const PLUGIN_NAME = `hisar-dosya-bilgi-${APP_NAME_L}/${PLUGIN.VERSION}`
+ 		// We need to remove any numbers from the platform as win32/win10 is not recognized and will be
+ 		// labeled as Unknown OS. Wakatime accepts {os_name}_{os_version} format.
+ 		const AGENT_OS = `${platform().replace(/\d/g, '')}_${arch()}`
+@@ -105,12 +107,12 @@ export class HostInformation {
+ 			const appId = HOST_INFO.appId as keyof typeof ids
+ 			const name = ids[appId] || 'UNKNOWN'
+ 
+-			console.log('[WakaTime] App name:', name, appId)
++			console.log('[Hisar] App name:', name, appId)
+ 			return name
+ 		})()
+ 
+ 		const APP_NAME_L = APP_NAME.toLowerCase().replace(' ', '-')
+-		const PLUGIN_NAME = `adobe-${APP_NAME_L}-wakatime/${PLUGIN.VERSION}`
++		const PLUGIN_NAME = `hisar-dosya-bilgi-${APP_NAME_L}/${PLUGIN.VERSION}`
+ 		const AGENT_OS = `${platform().replace(/\d/g, '')}_${arch()}`
+ 		const USER_AGENT = `${APP_NAME}/${HOST_INFO.appVersion} ${AGENT_OS} ${PLUGIN_NAME}`
+ 
+diff --git a/webpack.config.js b/webpack.config.js
+index 2509d9b..25ca419 100644
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -124,8 +124,8 @@ if (!IS_DEV) {
+ 	config.plugins.push(
+ 		new ZipPlugin({
+ 			path: '../release',
+-			pathPrefix: 'wakatime-adobe',
+-			filename: `wakatime-adobe-${IS_UXP ? 'uxp' : 'cep'}`,
++			pathPrefix: 'hisar-dosya-bilgi',
++			filename: `hisar-dosya-bilgi-${IS_UXP ? 'uxp' : 'cep'}`,
+ 			extension: 'zip',
+ 		})
+ 	)

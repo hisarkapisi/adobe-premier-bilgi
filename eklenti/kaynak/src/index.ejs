@@ -27,40 +27,40 @@
 	</head>
 	<body>
 		<sp-theme class="wrapper" theme="spectrum" color="dark" scale="medium">
-			<sp-link id="waka_update_available" href="https://github.com/ZEBAS204/adobe-wakatime/releases/latest" quiet>
-				A new version is available!
+			<sp-link id="waka_update_available" href="#" quiet style="display:none">
+				Yeni sürüm var
 			</sp-link>
 
 			<div class="row" style="align-items: baseline">
-				<h5>Status</h5>
+				<h5>Durum</h5>
 				<sp-status-light id="connectionStatus" size="m" variant="negative">
-					Disconnected
+					Bağlı değil
 				</sp-status-light>
 			</div>
 
 			<sp-divider size="s"></sp-divider>
 
 			<div>
-				<sp-field-label for="waka_key">Your API key</sp-field-label>
+				<sp-field-label for="waka_key">Anahtar</sp-field-label>
 				<div class="row">
 					<sp-textfield
 						id="waka_key"
 						type="password"
-						placeholder="API key (waka_...)"
+						placeholder="hkz_..."
 					></sp-textfield>
-					<sp-button id="waka_submitkey" size="m" variant="accent">Save</sp-button>
+					<sp-button id="waka_submitkey" size="m" variant="accent">Kaydet</sp-button>
 				</div>
 			</div>
 			<div id="waka_error_msg"></div>
 
-			<h5>Plugin Configuration</h5>
+			<h5>Ayarlar</h5>
 			<sp-divider size="s"></sp-divider>
 
 			<sp-checkbox id="waka_enabled" size="m" checked>
-				Plugin enabled
+				Açık (bilgi gönder)
 			</sp-checkbox>
 
-			<div>
+			<div style="display:none">
 				<sp-field-label for="waka_api_hostname">
 					Project name
 				</sp-field-label>
@@ -83,15 +83,15 @@
 			<% } %>
 
 			<footer>
-				<sp-action-button id="waka_reset_config">Reset</sp-action-button>
-				<sp-action-button id="waka_save_config">Save</sp-action-button>
+				<sp-action-button id="waka_reset_config">Sıfırla</sp-action-button>
+				<sp-action-button id="waka_save_config">Kaydet</sp-action-button>
 			</footer>
 			<sp-divider size="s"></sp-divider>
 
 			<div style="flex: 1 1 auto"></div>
 
 			<sp-body class="small_text" size="xs">
-				<span>Hisar Kapısı sürümü: veri adobepremierbilgi.hisarlab.com adresine gider. Anahtarı ofisten alın.</span>
+				<span>Hisar Kapısı · Açık Premiere projesindeki dosyaların adı ve boyutu ofisin video listesine bildirilir. Panel açık kalmalı.</span>
 			</sp-body>
 		</sp-theme>
 		<%= htmlWebpackPlugin.tags.bodyTags %>

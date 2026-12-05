@@ -124,8 +124,8 @@ if (!IS_DEV) {
 	config.plugins.push(
 		new ZipPlugin({
 			path: '../release',
-			pathPrefix: 'wakatime-adobe',
-			filename: `wakatime-adobe-${IS_UXP ? 'uxp' : 'cep'}`,
+			pathPrefix: 'hisar-dosya-bilgi',
+			filename: `hisar-dosya-bilgi-${IS_UXP ? 'uxp' : 'cep'}`,
 			extension: 'zip',
 		})
 	)

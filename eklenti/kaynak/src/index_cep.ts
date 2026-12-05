@@ -11,7 +11,7 @@ import '@spectrum-web-components/divider/sp-divider.js'
 import '@spectrum-web-components/button/sp-button.js'
 import '@spectrum-web-components/link/sp-link.js'
 // Local
-import { WakaTimePlugin } from './app'
+import { HisarDosyaBilgi } from './app'
 import { HostInformation } from './utils'
 
 const csInterface = new CSInterface()
@@ -54,7 +54,7 @@ const updateTheme = () => {
 	const element = document.querySelector('sp-theme')
 
 	if (!element || !themeInfo) return
-	console.log('[WakaTime] Updating theme', themeInfo)
+	console.log('[Hisar] Updating theme', themeInfo)
 
 	const getRgbLightness = ({ red, green, blue }: { [key: string]: number }) => {
 		if (!green || !red || !blue) return
@@ -76,13 +76,13 @@ const updateTheme = () => {
 	else if (value <= LIGHT * 3) theme = 'lightest'
 	else if (value <= LIGHT * 4) theme = 'light'
 
-	console.log('[WakaTime] Updating "sp-theme" to', theme)
+	console.log('[Hisar] Updating "sp-theme" to', theme)
 	const { red, green, blue } = themeInfo.panelBackgroundColor.color
 	element.style.background = `rgb(${red},${green},${blue})`
 	element.setAttribute('color', theme)
 }
 
-WakaTimePlugin.getActiveFile = async () => {
+HisarDosyaBilgi.getActiveFile = async () => {
 	// Hisar Kapisi: Premiere'de app.activeDocument yoktur; acik projenin (.prproj) yolu ve
 	// projede kullanilan medya dosyalarinin ad + boyutu gonderilir (video klasoru QNAP dizininden bulunur)
 	if (csInterface.getHostEnvironment().appName === 'PPRO') {
@@ -110,9 +110,9 @@ WakaTimePlugin.getActiveFile = async () => {
 }
 
 HostInformation.init_CEP()
-console.log('[WakaTime] Host name:', HostInformation.HOST_NAME)
-WakaTimePlugin.initialize()
-WakaTimePlugin.initListeners()
+console.log('[Hisar] Host name:', HostInformation.HOST_NAME)
+HisarDosyaBilgi.initialize()
+HisarDosyaBilgi.initListeners()
 
 //* All links must be handled or else the extension will be used like a browser
 document.querySelectorAll('sp-link')?.forEach((el) => {

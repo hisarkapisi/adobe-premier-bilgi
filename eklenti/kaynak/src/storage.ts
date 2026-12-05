@@ -27,7 +27,7 @@ export default class Storage {
 
 		if (!key.length || !(re.test(key) || reHisar.test(key))) {
 			userInput.setAttribute('invalid', 'true')
-			errorMessage.textContent = 'Invalid API key'
+			errorMessage.textContent = 'Anahtar geçersiz'
 			return
 		}
 
@@ -63,7 +63,7 @@ export default class Storage {
 		) as HTMLInputElement
 		const isEnabled = checkbox.checked
 
-		console.log(`[WakaTime] Extension ${isEnabled ? 'enabled' : 'disabled'}`)
+		console.log(`[Hisar] Extension ${isEnabled ? 'enabled' : 'disabled'}`)
 		localStorage.setItem(CONFIG.STORAGE_PLUGIN_ENABLED, isEnabled.toString())
 	}
 
@@ -86,18 +86,18 @@ export default class Storage {
 		const projectName = projectInput?.value?.trim()
 
 		if (!projectName) {
-			console.log('[WakaTime] Cleared project name')
+			console.log('[Hisar] Cleared project name')
 			projectInput.value = ''
 			localStorage.removeItem(CONFIG.STORAGE_PROJECTNAME)
 			return
 		}
 
-		console.log(`[Wakatime] Saving project name: "${projectName}"`)
+		console.log(`[Hisar] Saving project name: "${projectName}"`)
 		localStorage.setItem(CONFIG.STORAGE_PROJECTNAME, projectName)
 	}
 
 	public static getProjectName(): string | null {
-		console.log('[Wakatime] Requesting project name...')
+		console.log('[Hisar] Requesting project name...')
 
 		const projectValue = localStorage.getItem(CONFIG.STORAGE_PROJECTNAME)
 		const project = projectValue?.length ? projectValue : null
@@ -110,7 +110,7 @@ export default class Storage {
 	}
 
 	public static getMachineName(): string | null {
-		console.log('[Wakatime] Requesting machine name...')
+		console.log('[Hisar] Requesting machine name...')
 
 		const machineValue = localStorage.getItem(CONFIG.STORAGE_MACHINE)
 		const machine = machineValue?.length ? machineValue : null
@@ -119,7 +119,7 @@ export default class Storage {
 		const input = document.getElementById(ELEMENTS.API_HOSTNAME) as HTMLInputElement
 		if (input && machine) input.value = machine
 
-		console.log('[Wakatime] Machine name:', machine)
+		console.log('[Hisar] Machine name:', machine)
 		return machine
 	}
 
@@ -129,13 +129,13 @@ export default class Storage {
 
 		if (!machineName) return
 
-		console.log(`[Wakatime] Saving machine name as "${machineName}"`)
+		console.log(`[Hisar] Saving machine name as "${machineName}"`)
 		localStorage.setItem(CONFIG.STORAGE_MACHINE, machineName)
 	}
 
 	public static manageStorage(shouldReset: boolean = false): void {
 		if (shouldReset) {
-			console.log('[Wakatime] Resetting configuration...')
+			console.log('[Hisar] Resetting configuration...')
 
 			localStorage.removeItem(CONFIG.STORAGE_MACHINE)
 			localStorage.removeItem(CONFIG.STORAGE_PROJECTNAME)
@@ -149,7 +149,7 @@ export default class Storage {
 			return
 		}
 
-		console.log('[Wakatime] Saving configuration...')
+		console.log('[Hisar] Saving configuration...')
 		Storage.saveMachine()
 		Storage.saveProjectName()
 	}
