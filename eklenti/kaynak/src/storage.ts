@@ -16,13 +16,16 @@ export default class Storage {
 
 		//* MAC bug fix: can't read input as password.
 		userInput.type = 'text'
-		const key = userInput.value
+		// Hisar Kapisi: bosluk ve kopyalanan tirnaklar temizlenir
+		const key = (userInput.value || '').trim().replace(/^["']+|["']+$/g, '')
 		userInput.type = 'password'
 
 		// API keys *can* start with waka_
 		const re = /^(waka_)?[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/i
+		// Hisar Kapisi anahtarlari: hkz_ + en az 20 harf/rakam/-/_ (anahtar_ver.py uretir)
+		const reHisar = /^hkz_[A-Za-z0-9_-]{20,}$/
 
-		if (!key.length || !re.test(key)) {
+		if (!key.length || !(re.test(key) || reHisar.test(key))) {
 			userInput.setAttribute('invalid', 'true')
 			errorMessage.textContent = 'Invalid API key'
 			return
