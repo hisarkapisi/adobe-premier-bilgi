@@ -32,8 +32,10 @@ Amaç (Onur, 2026-12-05): editör Premiere'de bir video projesi açınca o video
    sinyali `hat.premiere_sinyalleri`'ne ekler. DB kullanıcısı `premiere_alici` yalnız bu tabloya ekleyebilir.
 3. **Eşleştirme** (veritabanında, `kur.sql.sablon` → `hat.premiere_sinyal_isle` tetikleyicisi): medya ad+boyut → `public.kayitlar`
    (QNAP dizini) → klasör → klasörü o video klasörü ya da alt klasörü olan `hat.videolar` satırı (en çok dosya eşleşen).
-   - Video `yeni` ise `yapiliyor` olur, `video_gecmisi`'ne `kaynak=premiere` yazılır; editör `video_editorleri`'ne bağlanır.
-   - `kilitli` satıra dokunulmaz (`sonuc=kilitli`). `bitti` geri alınmaz (yalnız sinyal kaydı ve editör bağı).
+   - Video `yeni` ise — ya da ilk yüklemede tahminle `bitti` girilmişse (`durum_kaynagi=ilk_yukleme`, 2026-12-08 Onur kararı) — `yapiliyor` olur, `video_gecmisi`'ne `kaynak=premiere` yazılır; editör `video_editorleri`'ne bağlanır.
+   - Eşleşmeyen proje NocoDB "Eşleşmeyenler"de elle bir videoya bağlanırsa sonraki sinyaller o videoya gider (`sonuc=elle`).
+   - Not: tablolar artık `video_hatti` şemasında (Türkçe adlarla); `hat.*` aynı adlı uyumluluk görünümleri, bu kod onlarla çalışır.
+   - `kilitli` satıra dokunulmaz (`sonuc=kilitli`). Elle ya da başka yolla `bitti` yapılan geri alınmaz (yalnız sinyal kaydı ve editör bağı).
    - Neden ad + boyut: editörler projeyi ve medyayı kendi bilgisayarına kopyalıyor (yol işe yaramaz); kamera adları (C0001.MP4) tekrar ettiği için ad tek başına yetmez.
    - Sınır: QNAP dizini haftalık; yeni kopyalanan klasör dizine girene kadar `eslesmedi` döner (sinyaller saklanır).
 4. **Anahtar**: editör başına bir anahtar (`anahtar_ver.py`), `.env`'de `PREMIERE_ANAHTAR_<AD>`; veritabanında yalnız sha256 özeti.

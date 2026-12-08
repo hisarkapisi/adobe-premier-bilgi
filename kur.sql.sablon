@@ -34,6 +34,8 @@ create index if not exists premiere_sinyalleri_video_idx on hat.premiere_sinyall
 
 create or replace function hat.premiere_sinyal_isle() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+-- Canlidaki tanim (2026-12-08). Eslesmeyenler elle baglama: video-hatti betikleri (hisar-beyin hat/kur.sql, hat/premiere_yeniden.sql).
+-- 2026-12-08 (Onur): ilk yuklemede tahminle 'bitti' yapilmis video Premiere'de acilinca 'yapiliyor' olur; elle 'bitti' yapilana dokunulmaz.
 declare
   v_editor  int;
   v_ad      text;
@@ -41,7 +43,9 @@ declare
   v_sayi    int;
   v_durum   text;
   v_kilitli boolean;
+  v_kaynak  text;
   v_n       int;
+  v_elle    boolean := false;
 begin
   select a.editor_id, e.ad into v_editor, v_ad
     from hat.premiere_anahtarlari a join hat.editorler e on e.id = a.editor_id
@@ -69,27 +73,36 @@ begin
    limit 1;
 
   if v_video is null then
-    new.sonuc := 'eslesmedi';
-    return new;
+    -- elle baglama (NocoDB "Eslesmeyenler"): bu editorun bu Premiere projesi bir videoya baglandiysa onu kullan
+    select e.video_id into v_video
+      from hat.eslesmeyenler e
+     where e.kaynak = 'premiere' and e.anahtar = v_ad || ' | ' || coalesce(new.proje_yolu, '?')
+       and e.video_id is not null and e.durum <> 'yoksay';
+    if v_video is null then
+      new.sonuc := 'eslesmedi';
+      return new;
+    end if;
+    v_elle := true;
+    v_sayi := 0;
   end if;
   new.video_id := v_video;
   new.eslesen_dosya := v_sayi;
 
-  select durum, kilitli into v_durum, v_kilitli from hat.videolar where id = v_video for update;
+  select durum, kilitli, durum_kaynagi into v_durum, v_kilitli, v_kaynak from hat.videolar where id = v_video for update;
   if v_kilitli then
     new.sonuc := 'kilitli';   -- elle kilitlenmis satira dokunulmaz
     return new;
   end if;
-  new.sonuc := 'eslesti';
+  new.sonuc := case when v_elle then 'elle' else 'eslesti' end;
 
   -- son hareket: en fazla 30 dakikada bir guncellenir (her 2 dakikalik sinyalde satiri degistirmemek icin)
   update hat.videolar set son_hareket = new.zaman
    where id = v_video and (son_hareket is null or son_hareket < new.zaman - interval '30 minutes');
 
-  if v_durum = 'yeni' then
+  if v_durum = 'yeni' or (v_durum = 'bitti' and v_kaynak = 'ilk_yukleme') then
     update hat.videolar set durum = 'yapiliyor', durum_kaynagi = 'otomatik' where id = v_video;
     insert into hat.video_gecmisi (video_id, alan, eski, yeni, kaynak)
-    values (v_video, 'durum', 'yeni', 'yapiliyor', 'premiere');
+    values (v_video, 'durum', v_durum, 'yapiliyor', 'premiere');
   end if;
 
   insert into hat.video_editorleri (video_id, editor_id, kaynak)
