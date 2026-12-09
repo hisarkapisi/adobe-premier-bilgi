@@ -1,11 +1,12 @@
 import './styles.css'
-import { ELEMENTS, CONFIG, STATUS } from './constants'
+import { ELEMENTS, CONFIG, STATUS, calismaSaati } from './constants'
+import { Durum, rol } from './paylasim'
 import { updateConnectionStatus, isLastestVersion } from './utils'
 import { sendHeartbeat } from './gonder'
 import Storage from './storage'
 
 export class HisarDosyaBilgi {
-	private static intervalRef: NodeJS.Timer | null = null
+	private static intervalRef: any = null
 
 	public static async getActiveFile(): Promise<any> {}
 
@@ -23,34 +24,38 @@ export class HisarDosyaBilgi {
 	}
 
 	public static init(): void {
-		const isDisabled = !Storage.isExtensionEnabled()
-		if (isDisabled) {
-			this.stop()
-			updateConnectionStatus(STATUS.DISCONNECTED)
-			return
+		// v2: ayar her turda dosyadan okunur (panelden kapatilinca arka plan da durur)
+		clearInterval(this.intervalRef)
+		this.intervalRef = setInterval(() => this.tur(), CONFIG.HEARTBEAT_INTERVAL)
+		if (rol() === 'panel') {
+			// Panel yalniz durumu gosterir; arka plan calismiyorsa (son 7 dk'da gonderim yoksa) gonderimi kendisi yapar
+			setInterval(() => this.durumGoster(), 10000)
+			this.durumGoster()
+		}
+	}
+
+	private static durumGoster(): void {
+		if (!Storage.isExtensionEnabled()) return updateConnectionStatus(STATUS.DISCONNECTED)
+		const d = Durum.oku()
+		if (d && Date.now() - d.zaman < 7 * 60 * 1000) updateConnectionStatus(d.sonuc)
+		else if (!calismaSaati()) updateConnectionStatus(STATUS.CONNECTED)
+	}
+
+	private static async tur(): Promise<void> {
+		if (!Storage.isExtensionEnabled()) return
+		if (!calismaSaati()) return // gece ve pazar gonderilmez
+		if (rol() === 'panel') {
+			const d = Durum.oku()
+			if (d && d.kaynak === 'arka' && Date.now() - d.zaman < 7 * 60 * 1000) return
 		}
 
-		this.intervalRef = setInterval(async () => {
-			console.log('[Hisar] Created heartbeat interval')
-			if (isDisabled) return
+		const activeFile = await this.getActiveFile()
+		if (!activeFile) return
 
-			const activeFile = await this.getActiveFile()
-			console.log('[Hisar] Active file:', activeFile)
-			if (!activeFile) return
-
-			const heartbeatResponse = await sendHeartbeat({
-				file: activeFile,
-				time: Date.now(),
-			})
-
-			console.log('[Hisar] Heartbeat response:', heartbeatResponse)
-
-			if (isDisabled) {
-				updateConnectionStatus(STATUS.DISCONNECTED)
-				return
-			}
-			updateConnectionStatus(heartbeatResponse)
-		}, CONFIG.HEARTBEAT_INTERVAL)
+		const sonuc = await sendHeartbeat({ file: activeFile, time: Date.now() })
+		console.log('[Hisar] Heartbeat response:', sonuc)
+		Durum.yaz({ zaman: Date.now(), sonuc, kaynak: rol() })
+		if (rol() === 'panel') updateConnectionStatus(sonuc)
 	}
 
 	public static initListeners(): void {

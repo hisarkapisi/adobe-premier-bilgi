@@ -13,8 +13,11 @@ import '@spectrum-web-components/link/sp-link.js'
 // Local
 import { HisarDosyaBilgi } from './app'
 import { HostInformation } from './utils'
+import { yokla, rapor } from './izle'
 
 const csInterface = new CSInterface()
+// v2: ayni paket iki uzanti olarak calisir: gorunmez arka plan (gonderir) ve panel (ayar + durum)
+;(globalThis as any).__hisarRol = /\.arka$/.test(csInterface.getExtensionID() || '') ? 'arka' : 'panel'
 
 // * UTIL
 const asyncEvalScript = (script: string): Promise<string> => {
@@ -96,6 +99,7 @@ HisarDosyaBilgi.getActiveFile = async () => {
 			HisarMedya.zaman = simdi
 		}
 		;(globalThis as any).__hisarMedya = HisarMedya.liste
+		;(globalThis as any).__hisarDurum = await rapor(asyncEvalScript)
 		return yol
 	}
 	const currentDocument = await asyncEvalScript('app.activeDocument.fullName')
@@ -110,9 +114,11 @@ HisarDosyaBilgi.getActiveFile = async () => {
 }
 
 HostInformation.init_CEP()
+// v2: 15 sn'de bir Premiere'de hareket var mi diye bakilir (yalniz Premiere'in kendi proje bilgisi)
+if (csInterface.getHostEnvironment().appName === 'PPRO') setInterval(() => yokla(asyncEvalScript), 15000)
 console.log('[Hisar] Host name:', HostInformation.HOST_NAME)
 HisarDosyaBilgi.initialize()
-HisarDosyaBilgi.initListeners()
+if ((globalThis as any).__hisarRol === 'panel') HisarDosyaBilgi.initListeners()
 
 //* All links must be handled or else the extension will be used like a browser
 document.querySelectorAll('sp-link')?.forEach((el) => {
