@@ -3,6 +3,7 @@ import Storage from './storage'
 
 export const updateConnectionStatus = (status: STATUS) => {
 	const connectionStatus = document.getElementById(ELEMENTS.API_CONNECTION_STATUS)
+	if (!connectionStatus) return // arka plan surecinde ekran yok
 
 	switch (status) {
 		case STATUS.CONNECTED:

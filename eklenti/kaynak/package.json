@@ -1,6 +1,6 @@
 {
   "name": "hisar-dosya-bilgi",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "Hisar Kapisi: Premiere projesindeki medya dosyalarini ofisin video listesine bildirir (adobe-wakatime tabanli, MIT)",
   "scripts": {
     "dev:uxp": "cross-env TYPE=uxp webpack",
