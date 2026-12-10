@@ -76,18 +76,6 @@ const config = {
 			isCEP: !IS_UXP,
 			isUXP: IS_UXP,
 		}),
-		// Hisar v2: gorunmez arka plan uzantisinin sayfasi (ayni paket)
-		...(IS_UXP
-			? []
-			: [
-					new HtmlWebpackPlugin({
-						filename: 'arka.html',
-						template: 'src/arka.ejs',
-						scriptLoading: 'defer',
-						minify: false,
-						inject: false,
-					}),
-			  ]),
 		new CopyPlugin({
 			patterns: [
 				{
