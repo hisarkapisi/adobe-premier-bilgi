@@ -1,5 +1,4 @@
 import { CONFIG, ELEMENTS } from './constants'
-import { Ayar } from './paylasim'
 
 export default class Storage {
 	private static API_CACHE: string | null
@@ -43,15 +42,12 @@ export default class Storage {
 
 		Storage.API_CACHE = key
 		localStorage.setItem(CONFIG.STORAGE_API_KEY, key.trim())
-		Ayar.yaz({ anahtar: key.trim() }) // arka plan sureci de okusun
 	}
 
 	public static getApiKey(): string {
-		// v2: anahtar ortak dosyada; v1'den kalan (yalniz panelin localStorage'inda) anahtar bir kez tasinir
-		const dosyadaki = Ayar.oku().anahtar
-		const eski = localStorage.getItem(CONFIG.STORAGE_API_KEY)
-		if (!dosyadaki && eski) Ayar.yaz({ anahtar: eski })
-		const secureKey = dosyadaki || eski
+		if (Storage.API_CACHE) return Storage.API_CACHE
+
+		const secureKey = localStorage.getItem(CONFIG.STORAGE_API_KEY)
 		Storage.API_CACHE = secureKey
 
 		// Always sync the api key value
@@ -69,13 +65,11 @@ export default class Storage {
 
 		console.log(`[Hisar] Extension ${isEnabled ? 'enabled' : 'disabled'}`)
 		localStorage.setItem(CONFIG.STORAGE_PLUGIN_ENABLED, isEnabled.toString())
-		Ayar.yaz({ acik: isEnabled })
 	}
 
 	public static isExtensionEnabled(): boolean {
-		const dosya = Ayar.oku().acik
 		const keyValue = localStorage.getItem(CONFIG.STORAGE_PLUGIN_ENABLED)
-		const isEnabled = typeof dosya === 'boolean' ? dosya : keyValue === null ? true : JSON.parse(keyValue)
+		const isEnabled = keyValue === null ? true : JSON.parse(keyValue)
 
 		// Always sync the checkbox value
 		const checkbox = document.getElementById(

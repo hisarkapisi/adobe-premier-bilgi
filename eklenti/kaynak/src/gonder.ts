@@ -33,8 +33,6 @@ export const sendHeartbeat = async (data: HeartbeatData): Promise<STATUS> => {
 			plugin: HostInformation.PLUGIN_NAME,
 			// Hisar Kapisi: Premiere projesindeki medya dosyalari (ad + boyut)
 			medya: (globalThis as any).__hisarMedya || [],
-			// Hisar Kapisi v2: Premiere'deki calisma hareketi ve timeline ozeti (bkz. izle.ts)
-			durum: (globalThis as any).__hisarDurum || null,
 		}),
 		headers: {
 			'Content-Type': 'application/json',

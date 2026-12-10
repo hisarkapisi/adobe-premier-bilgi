@@ -9,7 +9,7 @@ export enum CONFIG {
 	STORAGE_API_KEY = 'hisar_dosya_bilgi_key',
 	STORAGE_MACHINE = 'hisar_dosya_bilgi_machine',
 	STORAGE_PROJECTNAME = 'hisar_dosya_bilgi_project_name',
-	HEARTBEAT_INTERVAL = 300000, //* Hisar v2: 5 dk (pazartesi-cumartesi 08-22, bkz. calismaSaati)
+	HEARTBEAT_INTERVAL = 120000, //* 2min interval
 }
 
 export enum ELEMENTS {
@@ -33,12 +33,4 @@ export enum STATUS {
 	UNAUTHORIZED,
 	DISCONNECTED,
 	CONNECTED,
-}
-
-// Hisar Kapisi v2: yalniz calisma saatlerinde gonderilir (Onur, 2026-12-09: gece ve pazar yok)
-export const CALISMA = { BASLA: 8, BITIR: 22, PAZAR_YOK: true }
-export const calismaSaati = (t: Date = new Date()): boolean => {
-	if (CALISMA.PAZAR_YOK && t.getDay() === 0) return false
-	const h = t.getHours()
-	return h >= CALISMA.BASLA && h < CALISMA.BITIR
 }

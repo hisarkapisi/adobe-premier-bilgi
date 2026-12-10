@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ExtensionBundleId="com.hisarkapisi.dosyabilgi" ExtensionBundleName="Hisar Dosya Bilgi" ExtensionBundleVersion="2.0.0" Version="6.0">
+<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ExtensionBundleId="com.hisarkapisi.dosyabilgi" ExtensionBundleName="Hisar Dosya Bilgi" ExtensionBundleVersion="1.1.0" Version="6.0">
     <ExtensionList>
-        <Extension Id="com.hisarkapisi.dosyabilgi.panel" Version="2.0.0"/>
-        <Extension Id="com.hisarkapisi.dosyabilgi.arka" Version="2.0.0"/>
+        <Extension Id="com.hisarkapisi.dosyabilgi.panel" Version="1.1.0"/>
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList>
@@ -59,34 +58,6 @@
                         <Icon Type="Normal">./icons/light.png</Icon>
 						<Icon Type="DarkNormal">./icons/dark.png</Icon>
                     </Icons>
-                </UI>
-            </DispatchInfo>
-        </Extension>
-        <!-- Hisar v2: gorunmez arka plan sureci. Premiere acilinca kendiliginden baslar, panel kapali olsa da gonderir. -->
-        <Extension Id="com.hisarkapisi.dosyabilgi.arka">
-            <DispatchInfo>
-                <Resources>
-                    <MainPath>./arka.html</MainPath>
-                    <CEFCommandLine>
-                        <Parameter>--enable-nodejs</Parameter>
-                        <Parameter>--mixed-context</Parameter>
-                    </CEFCommandLine>
-                </Resources>
-                <Lifecycle>
-                    <AutoVisible>false</AutoVisible>
-                    <StartOn>
-                        <Event>applicationActivate</Event>
-                        <Event>com.adobe.csxs.events.ApplicationActivate</Event>
-                    </StartOn>
-                </Lifecycle>
-                <UI>
-                    <Type>Custom</Type>
-                    <Geometry>
-                        <Size>
-                            <Height>1</Height>
-                            <Width>1</Width>
-                        </Size>
-                    </Geometry>
                 </UI>
             </DispatchInfo>
         </Extension>
